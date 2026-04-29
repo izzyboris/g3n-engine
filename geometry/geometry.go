@@ -276,6 +276,7 @@ func (g *Geometry) ReadFaces(cb func(vA, vB, vC math32.Vector3) bool) {
 	if vbo == nil {
 		return
 	}
+	stride := uint32(vbo.Stride())
 
 	// If geometry has indexed vertices need to loop over indexes
 	if g.Indexed() {
@@ -283,9 +284,9 @@ func (g *Geometry) ReadFaces(cb func(vA, vB, vC math32.Vector3) bool) {
 		positions := vbo.Buffer()
 		for i := 0; i < g.indices.Size(); i += 3 {
 			// Get face vertices
-			positions.GetVector3(int(3*g.indices[i]), &vA)
-			positions.GetVector3(int(3*g.indices[i+1]), &vB)
-			positions.GetVector3(int(3*g.indices[i+2]), &vC)
+			positions.GetVector3(int(stride*g.indices[i]), &vA)
+			positions.GetVector3(int(stride*g.indices[i+1]), &vB)
+			positions.GetVector3(int(stride*g.indices[i+2]), &vC)
 			// Call callback with face vertices
 			brk := cb(vA, vB, vC)
 			if brk {

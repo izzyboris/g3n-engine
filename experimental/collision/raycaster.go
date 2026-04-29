@@ -134,6 +134,7 @@ func (rc *Raycaster) intersectObject(inode core.INode, intersects *[]Intersect, 
 func (rc *Raycaster) SetFromCamera(cam *camera.Camera, sx, sy float32) error { // TODO maybe use ICamera
 
 	var origin, direction math32.Vector3
+	cam.UpdateMatrixWorld()
 	matrixWorld := cam.MatrixWorld()
 	origin.SetFromMatrixPosition(&matrixWorld)
 	direction.Set(sx, sy, 0.5)
@@ -155,6 +156,7 @@ func (rc *Raycaster) RaycastSprite(s *graphic.Sprite, intersects *[]Intersect) {
 
 	// Calculates ViewMatrix * MatrixWorld
 	var mv math32.Matrix4
+	s.UpdateMatrixWorld()
 	matrixWorld := s.MatrixWorld()
 	mv.MultiplyMatrices(&rc.ViewMatrix, &matrixWorld)
 
@@ -228,6 +230,7 @@ func (rc *Raycaster) RaycastPoints(p *graphic.Points, intersects *[]Intersect) {
 	// Checks intersection with the bounding sphere transformed to world coordinates
 	geom := p.GetGeometry()
 	sphere := geom.BoundingSphere()
+	p.UpdateMatrixWorld()
 	matrixWorld := p.MatrixWorld()
 	sphere.ApplyMatrix4(&matrixWorld)
 	if !rc.IsIntersectionSphere(&sphere) {
@@ -286,6 +289,7 @@ func (rc *Raycaster) RaycastMesh(m *graphic.Mesh, intersects *[]Intersect) {
 	// to world coordinates and checks intersection with raycaster
 	geom := m.GetGeometry()
 	sphere := geom.BoundingSphere()
+	m.UpdateMatrixWorld()
 	matrixWorld := m.MatrixWorld()
 	sphere.ApplyMatrix4(&matrixWorld)
 	if !rc.IsIntersectionSphere(&sphere) {
@@ -343,6 +347,12 @@ func (rc *Raycaster) RaycastMesh(m *graphic.Mesh, intersects *[]Intersect) {
 	}
 
 	i := 0
+	vbo := geom.VBO(gls.VertexPosition)
+	if vbo == nil {
+		return
+	}
+	stride := vbo.Stride()
+
 	geom.ReadFaces(func(vA, vB, vC math32.Vector3) bool {
 		// Checks intersection of the ray with this face
 		mat := m.GetMaterial(i).GetMaterial()
@@ -352,7 +362,7 @@ func (rc *Raycaster) RaycastMesh(m *graphic.Mesh, intersects *[]Intersect) {
 			intersect.Index = uint32(i)
 			*intersects = append(*intersects, *intersect)
 		}
-		i += 3
+		i += stride
 		return false
 	})
 }
@@ -379,6 +389,7 @@ func lineRaycast(igr graphic.IGraphic, rc *Raycaster, intersects *[]Intersect, s
 
 	// Transform bounding sphere from model to world coordinates and
 	// checks intersection with raycaster
+	gr.UpdateMatrixWorld()
 	matrixWorld := gr.MatrixWorld()
 	sphere.ApplyMatrix4(&matrixWorld)
 	if !rc.IsIntersectionSphere(&sphere) {
